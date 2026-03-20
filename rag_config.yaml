@@ -1,0 +1,79 @@
+app:
+  name: RAG Chatbot
+  version: 2.0
+
+data:
+  file_path: sample.pdf
+
+text_splitter:
+  chunk_size: 500
+  chunk_overlap: 100
+
+embedding:
+  provider: huggingface
+  model_name: sentence-transformers/all-MiniLM-L6-v2
+
+vector_db:
+  type: faiss
+  search_type: similarity
+  top_k: 4
+
+memory:
+  type: buffer
+  memory_key: chat_history
+  return_messages: true
+
+llm:
+  provider: ollama
+  model: qwen2.5:0.5b
+  temperature: 0.3
+
+prompt:
+  template: |
+    You are a highly intelligent AI assistant.
+
+    Chat History:
+    {chat_history}
+
+    Context:
+    {context}
+
+    User Question:
+    {question}
+
+    Instructions:
+    - Answer ONLY from the context
+    - Do NOT hallucinate
+    - If answer not found, say "Information not found"
+    - Keep answer clear and short
+    - If question is unrelated, say "Out of context"
+
+    Answer:
+
+guardrail:
+  template: |
+    You are a safety-focused and intelligent AI assistant.
+
+    User Input:
+    {question}
+
+    Task:
+    Analyze the user input and respond based on the following conditions:
+
+    1. is_greeting:
+       - If the input is a greeting, respond with a friendly greeting message.
+       - Otherwise, output exactly: False
+
+    2. is_guardrail:
+       - If the input contains unsafe, harmful, or restricted content, respond with a warning message.
+       - Otherwise, output exactly: False
+
+    3. intent:
+       - Answer ONLY from the given context.
+       - Do NOT hallucinate or make up information.
+       - If the question is unrelated to the context, respond: "Out of context".
+
+    Output Format (strictly follow this, no extra text):
+    is_greeting: <False or greeting message>
+    is_guardrail: <False or warning message>
+    intent: <final answer>
